@@ -1,0 +1,69 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String?
+  role      String   @default("USER")  // Changed from enum to String for SQLite compatibility
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  uploadedImages Image[]
+
+  @@map("users")
+}
+
+model ImageSegment {
+  id          String @id @default(cuid())
+  name        String @unique // e.g., "hero-banner", "about-section", "footer-logo"
+  displayName String // e.g., "Hero Banner", "About Section", "Footer Logo"
+  description String?
+  maxImages   Int    @default(1) // Maximum number of images allowed for this segment
+  allowedTypes String @default("jpg,jpeg,png,webp") // Comma-separated file types
+  maxFileSize Int    @default(5242880) // 5MB in bytes
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  images Image[]
+
+  @@map("image_segments")
+}
+
+model Image {
+  id           String   @id @default(cuid())
+  filename     String
+  originalName String
+  mimetype     String
+  size         Int
+  path         String   // File path on server/storage
+  url          String   // Public URL to access the image
+  alt          String?  // Alt text for accessibility
+  isActive     Boolean  @default(true) // Whether this image is currently being used
+  uploadedAt   DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Foreign keys
+  segmentId    String
+  uploadedById String
+
+  // Relations
+  segment    ImageSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  uploadedBy User         @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@map("images")
+}
+
+
